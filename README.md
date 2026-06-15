@@ -2,6 +2,11 @@
 
 Custom Retrieval-Augmented Generation project for a Hebrew recipe corpus. The system is implemented manually in Python and supports Hebrew PDF/DOCX recipe documents, dense and lexical retrieval, hybrid ranking, grounded answer generation, and a structured evaluation workflow.
 
+## Project Links
+
+- GitHub: <https://github.com/mevaser/recipe-rag-hebrew>
+- Web Presentation: <https://mevaser.github.io/recipe-rag-hebrew/demo/project_story.html>
+
 ## Project Overview
 
 This project answers Hebrew recipe questions from a local corpus. The main design goal is to keep the RAG pipeline transparent and debuggable rather than hiding it behind a framework wrapper.
@@ -20,13 +25,32 @@ That separation became important because low answer-evaluation scores were not c
 pip install -r requirements.txt
 ```
 
+## Full Local Rebuild
+
+The GitHub ZIP intentionally does not include the raw recipe corpus. Per instructor instruction, the raw dataset is shared separately and should be copied locally before rebuilding generated artifacts.
+
+```bash
+pip install -r requirements.txt
+
+# Place raw recipe files under data/raw/Recipes first.
+python src/scan_corpus.py
+python src/load_documents.py
+python src/deduplicate_documents.py
+python src/create_chunks.py
+python src/build_index.py
+python src/build_bm25_index.py
+python eval/run_eval.py
+```
+
 ## Data and Preprocessing Pipeline
 
 Place recipe documents under:
 
 ```text
-data/raw
+data/raw/Recipes
 ```
+
+The raw corpus is intentionally excluded from the GitHub ZIP and is shared separately. Generated artifacts such as the FAISS index, BM25 index, processed JSON files, chunks, extracted documents, and inventory CSV are also excluded from the repository because they can be rebuilt locally when the raw data is available.
 
 Supported files:
 
@@ -43,12 +67,14 @@ Ignored for now:
 Run the preprocessing pipeline:
 
 ```bash
+# Place raw recipe files under data/raw/Recipes first.
 python src/scan_corpus.py
 python src/load_documents.py
 python src/deduplicate_documents.py
 python src/create_chunks.py
 python src/build_index.py
 python src/build_bm25_index.py
+python eval/run_eval.py
 ```
 
 Key generated artifacts:
@@ -64,6 +90,8 @@ data/processed/bm25_index.pkl
 ```
 
 ## Retrieval Pipeline
+
+`src/retrieval.py` exposes the required `retrieve(query, k=5)` interface and implements the dense FAISS baseline. The final/best retrieval setup is implemented in `src/hybrid_retrieval.py`, which combines FAISS dense retrieval, BM25 lexical retrieval, and metadata-aware retrieval.
 
 The retrieval stack evolved through several controlled experiments:
 
@@ -395,7 +423,25 @@ Key documentation and artifact summaries:
 
 ## Live Demo
 
-For the presentation demo, see:
+Open the web presentation directly:
+
+```text
+demo/project_story.html
+```
+
+Or serve the repository locally:
+
+```bash
+python -m http.server 8000
+```
+
+Then open:
+
+```text
+http://localhost:8000/demo/project_story.html
+```
+
+For the live query demo, see:
 
 - `report/live_demo_plan.md`
 - `demo/live_demo_notebook.ipynb`
@@ -405,8 +451,8 @@ Recommended usage:
 
 - Open `demo/live_demo_notebook.ipynb` in VS Code.
 - Run the demo cell.
-- CLI equivalent command:
-  `python demo\run_demo_query.py --question "מה כמות הקמח, המים והשמרים בבצק הפיצה?"`
+- Smoke test command:
+  `python demo/run_demo_query.py --question "מה כמות הקמח, המים והשמרים בבצק הפיצה?" --answer-backend local --answer-model qwen2.5:7b-instruct`
 - The notebook cell explicitly switches to the project root before calling `demo/run_demo_query.py`.
 - Running `demo/run_demo_query.py` also creates `demo/demo_output.html` as a readable HTML backup.
 - If Hebrew terminal output is not readable, display `demo/demo_output.html` inside the notebook or open it in the browser.
